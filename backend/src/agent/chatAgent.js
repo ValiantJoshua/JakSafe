@@ -90,39 +90,61 @@ export const CHAT_STARTER_CARDS = [
   },
 ];
 
+const GENERIC_PLACE_WORDS = new Set([
+  'jl', 'jln', 'jalan', 'raya', 'no', 'nomor', 'blok', 'gg', 'gang', 'rt', 'rw',
+  'stasiun', 'st', 'pasar', 'simpang', 'bundaran', 'tol', 'mall', 'mal', 'plaza',
+  'kota', 'jakarta', 'dki', 'taman', 'kawasan', 'koridor', 'akses',
+  'mrt', 'lrt', 'krl', 'jend', 'jenderal', 'letjen', 'prof', 'dr', 'kh', 'mh', 'hr', 'mt', 'tb',
+  'bandara', 'kampus', 'universitas', 'indonesia', 'dan', 'di', 'ke', 'dari',
+]);
+
 export function resolvePlaceText(query) {
   const q = String(query || '').toLowerCase().trim();
   if (!q) return null;
 
+  // Specific street addresses with house/unit numbers (e.g. "Jl. Gunuk Raya No. 8")
+  // must bypass the coarse landmark gazetteer and use full geocoding.
+  if (/\b(?:no\.?|nomor|rt|rw|kav\.?|kavling)\s*\d+/i.test(q)) {
+    return null;
+  }
+
+  // Exact phrase match on known landmark names/keywords (e.g. "Blok M", "Bundaran HI")
+  if (q.length >= 5) {
+    for (const p of QUICK_PLACES) {
+      const hay = `${p.name.toLowerCase()} ${p.keywords}`;
+      if (hay.includes(q)) return p;
+    }
+  }
+
+  const allWords = q.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 2);
+  const specificWords = allWords.filter((w) => !GENERIC_PLACE_WORDS.has(w) && !/^\d+$/.test(w));
+  if (specificWords.length === 0) return null;
+
   let best = null;
   let bestScore = 0;
-  const words = q.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 2);
 
   for (const p of QUICK_PLACES) {
     const hay = `${p.name.toLowerCase()} ${p.keywords}`;
-    if (hay.includes(q)) return p;
+    const hayWords = new Set(hay.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/));
+
     let hits = 0;
-    for (const w of words) {
-      if (hay.includes(w)) hits++;
+    for (const w of specificWords) {
+      if (hayWords.has(w)) hits++;
     }
-    const score = words.length > 0 ? hits / words.length : 0;
-    if (hits >= 1 && score > bestScore) {
+    const score = hits / specificWords.length;
+    if (hits >= specificWords.length && score > bestScore) {
       bestScore = score;
       best = p;
     }
   }
-  return bestScore >= 0.45 ? best : null;
+  return bestScore >= 1.0 ? best : null;
 }
 
-async function resolvePlaceWithFallback(query) {
-  const local = resolvePlaceText(query);
-  if (local) return local;
-
-  // Lightweight Nominatim fallback scoped to Jabodetabek
+async function queryNominatim(q) {
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q=${encodeURIComponent(`${query}, Jakarta`)}`;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&viewbox=106.45,-6.05,107.15,-6.65&q=${encodeURIComponent(q)}`;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 3000);
+    const timer = setTimeout(() => ctrl.abort(), 3500);
     const resp = await fetch(url, {
       signal: ctrl.signal,
       headers: { 'User-Agent': 'JakSafe-AskMaps/1.0' },
@@ -131,13 +153,57 @@ async function resolvePlaceWithFallback(query) {
     const rows = await resp.json();
     if (Array.isArray(rows) && rows[0]) {
       return {
-        name: rows[0].display_name?.split(',').slice(0, 2).join(', ') || query,
+        name: rows[0].display_name?.split(',').slice(0, 2).join(', ') || q,
         lat: Number(rows[0].lat),
         lon: Number(rows[0].lon),
       };
     }
   } catch {
     return null;
+  }
+  return null;
+}
+
+async function queryPhoton(q) {
+  try {
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-6.2088&lon=106.8456&limit=1`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'JakSafe-AskMaps/1.0' },
+    }).finally(() => clearTimeout(timer));
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const feat = data?.features?.[0];
+    if (feat?.geometry?.coordinates?.length >= 2) {
+      const [lon, lat] = feat.geometry.coordinates;
+      if (lat >= -7.0 && lat <= -5.7 && lon >= 106.2 && lon <= 107.5) {
+        const props = feat.properties || {};
+        const label = [props.name || props.street, props.district || props.city]
+          .filter(Boolean)
+          .join(', ') || q;
+        return { name: label, lat: Number(lat), lon: Number(lon) };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function resolvePlaceWithFallback(query) {
+  const local = resolvePlaceText(query);
+  if (local) return local;
+
+  const raw = String(query || '').trim();
+  const strippedNo = raw.replace(/\b(?:no\.?|nomor)\s*[a-z0-9/-]+/gi, '').replace(/\s+/g, ' ').trim();
+  const candidates = Array.from(new Set([`${raw}, Jakarta`, raw, strippedNo ? `${strippedNo}, Jakarta` : ''].filter(Boolean)));
+
+  for (const cand of candidates) {
+    const [nom, pho] = await Promise.all([queryNominatim(cand), queryPhoton(cand)]);
+    if (nom) return { ...nom, name: raw };
+    if (pho) return { ...pho, name: raw };
   }
   return null;
 }

@@ -8,6 +8,7 @@ import { flyToCoordinates, getViewer } from './cesiumViewer.js';
 import { renderRouteOnMap } from './routeLayer.js';
 import { setCctvLayerEnabled, bukaPopupKameraPeta } from './cctvLayer.js';
 import { setState } from '../state/appState.js';
+import { registerCustomPlace } from '../config/jakartaPlaces.js';
 import { gambarHasil } from '../ui/controllers/resultController.js';
 import { SUMBER_HASIL } from '../config/constants.js';
 import { toast } from '../ui/toast.js';
@@ -53,8 +54,36 @@ function placeHighlightPin(lon, lat, label) {
 
 function normalizeAgentResult(navRes, action) {
   if (!navRes || !navRes.route) return null;
+  const origLat = Number(action.origin?.lat ?? navRes.origin?.lat);
+  const origLon = Number(action.origin?.lon ?? navRes.origin?.lon);
+  const destLat = Number(action.destination?.lat ?? navRes.destination?.lat);
+  const destLon = Number(action.destination?.lon ?? navRes.destination?.lon);
+
+  const asal = {
+    id: `chat-orig-${origLat.toFixed(4)}-${origLon.toFixed(4)}`,
+    nama: action.originLabel || action.origin?.label || navRes.origin?.label || 'Origin',
+    area: 'Greater Jakarta',
+    lat: origLat,
+    lon: origLon,
+  };
+  const tujuan = {
+    id: `chat-dest-${destLat.toFixed(4)}-${destLon.toFixed(4)}`,
+    nama: action.destinationLabel || action.destination?.label || navRes.destination?.label || 'Destination',
+    area: 'Greater Jakarta',
+    lat: destLat,
+    lon: destLon,
+  };
+  const profil = action.profile || navRes.profile || 'car';
+
+  if (Number.isFinite(origLat) && Number.isFinite(origLon)) registerCustomPlace(asal);
+  if (Number.isFinite(destLat) && Number.isFinite(destLon)) registerCustomPlace(tujuan);
+
   return {
     sumber: SUMBER_HASIL.AGEN,
+    asal,
+    tujuan,
+    profil,
+    profile: profil,
     route: navRes.route,
     score: navRes.score,
     air: navRes.air || null,
@@ -63,9 +92,8 @@ function normalizeAgentResult(navRes, action) {
     reason: navRes.reason || null,
     reasoning: navRes.reasoning || [],
     alternatives: Array.isArray(navRes.alternatives) ? navRes.alternatives : [],
-    origin: action.origin || navRes.origin || null,
-    destination: action.destination || navRes.destination || null,
-    profile: action.profile || navRes.profile || 'car',
+    origin: asal,
+    destination: tujuan,
     jejak: [],
     lamaMs: navRes.durationMs || 0,
   };
@@ -98,9 +126,11 @@ export async function executeMapAction(action) {
       return false;
     }
     setState({
-      profil: hasil.profile || 'car',
+      idAsal: hasil.asal?.id || null,
+      idTujuan: hasil.tujuan?.id || null,
+      profil: hasil.profil || 'car',
       hasil,
-      tampilan: 'result',
+      tampilan: 'hasil',
     });
     try {
       gambarHasil(hasil);

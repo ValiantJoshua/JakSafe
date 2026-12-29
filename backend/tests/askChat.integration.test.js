@@ -53,10 +53,12 @@ test('Ask JakSafe Chat: SSE streaming, RAG citations, Zero-Key fallback, and Mem
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  // 1. Gazetteer place resolver check
+  // 1. Gazetteer place resolver check (exact landmarks match; specific street addresses bypass to live geocoder)
   assert.ok(resolvePlaceText('Simpang Grogol'));
   assert.ok(resolvePlaceText('Blok M'));
   assert.ok(resolvePlaceText('Pasar Tanah Abang'));
+  assert.equal(resolvePlaceText('Jl. Gunuk Raya No. 8'), null);
+  assert.equal(resolvePlaceText('Stasiun Pasar Tanjung Barat'), null);
 
   // 2. GET /api/chat/starters
   const startersRes = await fetch(`${baseUrl}/api/chat/starters`);
