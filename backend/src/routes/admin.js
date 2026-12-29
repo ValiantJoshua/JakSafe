@@ -29,6 +29,10 @@ import {
   getExecutionLogsForAdmin,
   getExecutionStatsForAdmin,
 } from '../db/mongoClient.js';
+import {
+  generateOfflineCameraTriageProposal,
+  executeApprovedTriageActions,
+} from '../services/adminAiTriageService.js';
 
 const STATUS_SORT_ORDER = { offline: 0, unknown: 1, online: 2 };
 
@@ -335,6 +339,39 @@ export function createAdminRouter({ getRateLimitStats = () => [] } = {}) {
       cache: getAllCacheStats(),
       summary: getCacheAggregateSummary(),
     });
+  });
+
+  // POST /api/admin/ai/triage -> AI-in-the-Loop read-only proposal untuk kamera bermasalah
+  router.post('/ai/triage', async (req, res) => {
+    try {
+      const maxProposals = Number(req.body?.maxProposals) || 20;
+      const proposal = await generateOfflineCameraTriageProposal({ maxProposals });
+      return res.json({ ok: true, ...proposal });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: err?.message || 'Gagal membuat proposal AI Triage.',
+      });
+    }
+  });
+
+  // POST /api/admin/ai/triage/execute -> eksekusi hanya aksi yang disetujui manusia (Admin)
+  router.post('/ai/triage/execute', async (req, res) => {
+    try {
+      const { actions, decisionNote } = req.body || {};
+      const result = await executeApprovedTriageActions({
+        actions,
+        adminEmail: req.user?.email || req.user?.id || 'admin',
+        decisionNote: typeof decisionNote === 'string' ? decisionNote : '',
+      });
+      return res.json({ ok: true, ...result });
+    } catch (err) {
+      const status = err?.status || 500;
+      return res.status(status).json({
+        ok: false,
+        error: err?.message || 'Gagal mengeksekusi aksi triage.',
+      });
+    }
   });
 
   return router;

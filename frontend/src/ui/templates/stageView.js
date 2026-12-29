@@ -200,8 +200,13 @@ export function templateStage() {
     </div>
   </aside>
 
-  <!-- Bottom-Right: Compact Legend -->
+  <!-- Bottom-Right: Compact Legend + Ask JakSafe FAB -->
   <div class="mapstage__float mapstage__float--br" id="legendWrap">
+    <button type="button" class="askchat-fab press" id="btnAskJakSafeFab" aria-expanded="false" aria-controls="askChatDrawer" title="Ask JakSafe AI Assistant">
+      <span class="askchat-fab__spark" aria-hidden="true">✦</span>
+      <span>Ask JakSafe</span>
+    </button>
+
     <div class="legend">
       <p class="legend__title">Route &amp; Traffic Index</p>
       <div class="legend__item"><span class="legend__swatch" style="background:#22C55E"></span>
@@ -212,6 +217,61 @@ export function templateStage() {
         Avoid / Congested <span class="legend__range">60–100</span></div>
     </div>
   </div>
+
+  <!-- Floating Ask JakSafe AI Drawer -->
+  <aside class="askchat-drawer" id="askChatDrawer" data-view="chat" aria-label="Ask JakSafe AI Assistant" hidden>
+    <div class="askchat__head">
+      <div class="askchat__brand" id="askChatBrand">
+        <span class="askchat__logo" aria-hidden="true">✦</span>
+        <div class="askchat__brand-text">
+          <h3 class="askchat__title">Ask JakSafe</h3>
+          <span class="askchat__sub" id="askChatModeBadge">Guest · Local</span>
+        </div>
+      </div>
+
+      <div class="askchat__hist-head" id="askChatHistHead" hidden>
+        <button type="button" class="askchat__iconbtn" id="btnAskChatBack" title="Back to chat" aria-label="Back to chat">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        </button>
+        <div class="askchat__brand-text">
+          <h3 class="askchat__title">Your chat history</h3>
+          <span class="askchat__sub" id="askChatHistCount">Saved conversations</span>
+        </div>
+      </div>
+
+      <div class="askchat__head-actions">
+        <button type="button" class="askchat__iconbtn" id="btnAskChatHistory" title="Chat history" aria-label="Chat history" aria-pressed="false">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <button type="button" class="askchat__iconbtn" id="btnAskChatNew" title="New chat" aria-label="Start new chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </button>
+        <button type="button" class="askchat__iconbtn" id="btnAskChatClose" title="Close" aria-label="Close Ask JakSafe">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="askchat__stage">
+      <div class="askchat__body" id="askChatBody"></div>
+      <div class="askchat__history" id="askChatHistory" hidden></div>
+    </div>
+
+    <form class="askchat__form" id="askChatForm" autocomplete="off">
+      <div class="askchat__composer">
+        <input
+          type="text"
+          class="askchat__input"
+          id="askChatInput"
+          placeholder="Ask about floods, routes, CCTV, or PM2.5..."
+          maxlength="1200"
+        />
+        <button type="submit" class="askchat__send" id="btnAskChatSend" aria-label="Send message" title="Send message" disabled>
+          <svg class="askchat__send-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+        </button>
+      </div>
+    </form>
+  </aside>
 
 </main>`;
 }

@@ -954,6 +954,57 @@ export function getMobileCameraViewportOffset(heightM, { is3D = false } = {}) {
 }
 
 /**
+ * Menghitung offset horizontal (bujur) & skala ketinggian kamera saat panel
+ * floating Ask JakSafe terbuka di sisi kanan layar desktop agar polyline rute,
+ * pin lokasi, dan popup CCTV berada tepat di tengah area peta yang terlihat
+ * (tidak tertutup drawer chat).
+ *
+ * @param {number} heightM
+ * @param {{ is3D?: boolean, latDeg?: number }} [opts]
+ * @returns {{ lonOffsetDeg: number, heightScale: number }}
+ */
+export function getDesktopChatViewportOffset(heightM, { is3D = false, latDeg = -6.2 } = {}) {
+  if (typeof window === 'undefined' || window.matchMedia?.('(max-width: 720px)').matches) {
+    return { lonOffsetDeg: 0, heightScale: 1 };
+  }
+
+  const drawer = document.getElementById('askChatDrawer');
+  if (!drawer || drawer.hidden) {
+    return { lonOffsetDeg: 0, heightScale: 1 };
+  }
+
+  const stage = document.querySelector('.mapstage');
+  const stageRect = stage?.getBoundingClientRect();
+  const stageW = stageRect?.width || window.innerWidth || 1280;
+  const stageH = stageRect?.height || window.innerHeight || 720;
+
+  // Gunakan offsetWidth agar tetap akurat meski drawer sedang dalam transisi scale spring
+  const drawerW = drawer.offsetWidth || Math.min(408, stageW - 32);
+  const rightCovered = drawerW + 24; // 16px right margin + 8px breathing gap
+
+  if (rightCovered <= 40 || stageW - rightCovered < 240) {
+    return { lonOffsetDeg: 0, heightScale: 1 };
+  }
+
+  const visibleW = stageW - rightCovered;
+  const shiftLeftFraction = (rightCovered / 2) / stageW;
+
+  const frustum = viewerInstance?.camera?.frustum;
+  const fovy = frustum?.fovy || (Math.PI / 3);
+  const aspect = frustum?.aspectRatio || (stageW / Math.max(1, stageH));
+  const groundSpanY = 2 * heightM * Math.tan(fovy / 2);
+  const groundSpanX = groundSpanY * aspect;
+  const tiltFactor = is3D ? 1.22 : 1.0;
+
+  const cosLat = Math.max(0.2, Math.cos((Number(latDeg) * Math.PI) / 180));
+  // Menggeser kamera ke timur (+lon) membuat objek di layar bergeser ke kiri (keluar dari bawah drawer)
+  const lonOffsetDeg = (shiftLeftFraction * groundSpanX * tiltFactor) / (111320 * cosLat);
+  const heightScale = Math.max(1, Math.min(1.42, (stageW * 0.86) / Math.max(260, visibleW)));
+
+  return { lonOffsetDeg, heightScale };
+}
+
+/**
  * Mengarahkan kamera ke koordinat tertentu di Jakarta/Indonesia.
  */
 export function flyToCoordinates({
@@ -970,9 +1021,10 @@ export function flyToCoordinates({
   const finalHeading = is3D ? LOCKED_3D_HEADING_DEG : 0;
   const baseLatOffset = is3D && finalPitch > -75 ? (height / 111320) * 0.65 : 0;
   const { latOffsetDeg: mobileLatOffset } = getMobileCameraViewportOffset(height, { is3D, pitchDeg: finalPitch });
+  const { lonOffsetDeg: chatLonOffset } = getDesktopChatViewportOffset(height, { is3D, latDeg: lat });
 
   viewerInstance.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(lon, lat - baseLatOffset - mobileLatOffset, height),
+    destination: Cesium.Cartesian3.fromDegrees(lon + chatLonOffset, lat - baseLatOffset - mobileLatOffset, height),
     orientation: {
       heading: Cesium.Math.toRadians(finalHeading),
       pitch: Cesium.Math.toRadians(finalPitch),

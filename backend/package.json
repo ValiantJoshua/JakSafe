@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "scrape:cctv": "node scripts/scrapeAndMergeCctv.mjs",
-    "admin:seed": "node src/scripts/seedAdmin.mjs"
+    "admin:seed": "node src/scripts/seedAdmin.mjs",
+    "rag:index": "node src/scripts/buildRagIndex.mjs"
   },
   "keywords": [],
   "author": "",

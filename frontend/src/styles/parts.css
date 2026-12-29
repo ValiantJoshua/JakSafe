@@ -2322,3 +2322,870 @@
 .stepitem__sep {
   opacity: 0.6;
 }
+
+
+/* ==========================================================================
+   Ask JakSafe Floating Chatbot Drawer (Ask Maps + Apple Fluid UI)
+   ========================================================================== */
+.mapstage__float--br {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.askchat-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0A2E6B 0%, #0284FF 100%);
+  color: #FFFFFF;
+  font: 600 13px/1 var(--font-sans, 'Manrope', sans-serif);
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 10px 26px rgba(10, 46, 107, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 120ms ease-out, box-shadow 180ms ease;
+}
+
+.askchat-fab:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 30px rgba(10, 46, 107, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.askchat-fab:active {
+  transform: scale(0.96);
+}
+
+.askchat-fab__spark {
+  font-size: 14px;
+  color: #A3E635;
+}
+
+.askchat-drawer {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(408px, calc(100% - 32px));
+  height: min(610px, calc(100% - 92px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  transform-origin: bottom right;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 24px 60px rgba(10, 46, 107, 0.2),
+    0 4px 16px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  z-index: 42;
+  overflow: hidden;
+  color: #0F172A;
+}
+
+.askchat-drawer[hidden] {
+  display: none;
+}
+
+[data-theme="gelap"] .askchat-drawer {
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+}
+
+/* Header */
+.askchat__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px 11px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.askchat__brand,
+.askchat__hist-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.askchat__brand[hidden],
+.askchat__hist-head[hidden] {
+  display: none;
+}
+
+.askchat__brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.askchat__logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0A2E6B 0%, #0284FF 100%);
+  color: #A3E635;
+  font-size: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.askchat__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #0F172A;
+}
+
+[data-theme="gelap"] .askchat__title {
+  color: #F8FAFC;
+}
+
+.askchat__sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: #475569;
+  margin-top: 1px;
+}
+
+[data-theme="gelap"] .askchat__sub {
+  color: #94A3B8;
+}
+
+.askchat__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.askchat__iconbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(15, 23, 42, 0.04);
+  color: #334155;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease-out, border-color 140ms ease;
+}
+
+.askchat__iconbtn:hover {
+  background: rgba(2, 132, 255, 0.12);
+  border-color: rgba(2, 132, 255, 0.22);
+  color: #0A2E6B;
+}
+
+.askchat__iconbtn:active {
+  transform: scale(0.93);
+}
+
+.askchat__iconbtn[aria-pressed="true"] {
+  background: rgba(2, 132, 255, 0.16);
+  border-color: rgba(2, 132, 255, 0.34);
+  color: #0284FF;
+}
+
+[data-theme="gelap"] .askchat__iconbtn {
+  border-color: rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #CBD5E1;
+}
+
+[data-theme="gelap"] .askchat__iconbtn:hover {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.3);
+  color: #FFFFFF;
+}
+
+[data-theme="gelap"] .askchat__iconbtn[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #7DD3FC;
+}
+
+/* Stage (holds Chat View or Full-Drawer History View) */
+.askchat__stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.askchat__body,
+.askchat__history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 10px 16px 18px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 12px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0px, #000 12px, #000 calc(100% - 14px), transparent 100%);
+}
+
+.askchat__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.askchat__body[hidden],
+.askchat__history[hidden] {
+  display: none;
+}
+
+/* Full-Drawer History View (Ask Maps Style) */
+.askchat__history {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 10px;
+}
+
+.askchat__hist-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.askchat__hist-group-label {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #475569;
+}
+
+[data-theme="gelap"] .askchat__hist-group-label {
+  color: #94A3B8;
+}
+
+.askchat__hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.askchat__hist-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 16px;
+  background: rgba(241, 245, 249, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__hist-card:hover {
+  background: rgba(226, 232, 240, 0.92);
+  border-color: rgba(2, 132, 255, 0.24);
+}
+
+.askchat__hist-card[data-active="1"] {
+  background: rgba(2, 132, 255, 0.1);
+  border-color: rgba(2, 132, 255, 0.34);
+}
+
+[data-theme="gelap"] .askchat__hist-card {
+  background: rgba(30, 41, 59, 0.78);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+[data-theme="gelap"] .askchat__hist-card:hover {
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+[data-theme="gelap"] .askchat__hist-card[data-active="1"] {
+  background: rgba(2, 132, 255, 0.18);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.askchat__hist-load {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.askchat__hist-load:active {
+  transform: scale(0.985);
+}
+
+.askchat__hist-title {
+  width: 100%;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: #0F172A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+[data-theme="gelap"] .askchat__hist-title {
+  color: #F8FAFC;
+}
+
+.askchat__hist-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748B;
+}
+
+[data-theme="gelap"] .askchat__hist-meta {
+  color: #94A3B8;
+}
+
+.askchat__hist-del {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748B;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__hist-del:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #DC2626;
+}
+
+.askchat__hist-del:active {
+  transform: scale(0.92);
+}
+
+[data-theme="gelap"] .askchat__hist-del {
+  color: #94A3B8;
+}
+
+[data-theme="gelap"] .askchat__hist-del:hover {
+  background: rgba(248, 113, 113, 0.16);
+  color: #F87171;
+}
+
+.askchat__hist-empty-card {
+  margin: auto 0;
+  padding: 22px 18px;
+  border-radius: 18px;
+  background: rgba(241, 245, 249, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  text-align: center;
+}
+
+[data-theme="gelap"] .askchat__hist-empty-card {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.askchat__hist-empty-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.askchat__hist-empty-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #64748B;
+}
+
+[data-theme="gelap"] .askchat__hist-empty-desc {
+  color: #94A3B8;
+}
+
+.askchat__hist-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.askchat__hist-skel {
+  height: 62px;
+  border-radius: 16px;
+  background: rgba(148, 163, 184, 0.16);
+  animation: askchatPulse 1.4s infinite ease-in-out;
+}
+
+/* Welcome & Starter Cards */
+.askchat__welcome {
+  margin-top: 4px;
+}
+
+.askchat__welcome-lead {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.52;
+  color: #475569;
+}
+
+[data-theme="gelap"] .askchat__welcome-lead {
+  color: #CBD5E1;
+}
+
+.askchat__starters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.askchat__starter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  background: rgba(241, 245, 249, 0.85);
+  color: #0F172A;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.38;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__starter:hover {
+  background: rgba(226, 232, 240, 0.92);
+  border-color: rgba(2, 132, 255, 0.3);
+}
+
+.askchat__starter:active {
+  transform: scale(0.97);
+}
+
+[data-theme="gelap"] .askchat__starter {
+  background: rgba(30, 41, 59, 0.82);
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+[data-theme="gelap"] .askchat__starter:hover {
+  background: rgba(51, 65, 85, 0.88);
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+.askchat__starter-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(2, 132, 255, 0.12);
+  color: #0A2E6B;
+}
+
+[data-theme="gelap"] .askchat__starter-badge {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7DD3FC;
+}
+
+/* Messages */
+.askchat__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.askchat__msg--user {
+  align-items: flex-end;
+}
+
+.askchat__msg--assistant {
+  align-items: flex-start;
+}
+
+.askchat__bubble {
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.askchat__msg--user .askchat__bubble {
+  background: #0A2E6B;
+  color: #FFFFFF;
+  border-bottom-right-radius: 6px;
+  box-shadow: 0 4px 12px rgba(10, 46, 107, 0.18);
+}
+
+.askchat__msg--assistant .askchat__bubble {
+  background: rgba(241, 245, 249, 0.92);
+  color: #0F172A;
+  border-bottom-left-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="gelap"] .askchat__msg--user .askchat__bubble {
+  background: #0284FF;
+}
+
+[data-theme="gelap"] .askchat__msg--assistant .askchat__bubble {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.14);
+  color: #F1F5F9;
+}
+
+/* Live Status Pill */
+.askchat__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(2, 132, 255, 0.09);
+  border: 1px solid rgba(2, 132, 255, 0.18);
+  font-size: 12px;
+  color: #0369A1;
+  font-weight: 600;
+}
+
+[data-theme="gelap"] .askchat__status {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.25);
+  color: #7DD3FC;
+}
+
+.askchat__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #0284FF;
+  animation: askchatPulse 1.1s infinite ease-in-out;
+}
+
+@keyframes askchatPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* Action & Follow-up Chips */
+.askchat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.askchat__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(2, 132, 255, 0.26);
+  background: rgba(2, 132, 255, 0.09);
+  color: #0A2E6B;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__chip:hover {
+  background: rgba(2, 132, 255, 0.16);
+}
+
+.askchat__chip:active {
+  transform: scale(0.96);
+}
+
+.askchat__chip--followup {
+  border-color: rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.85);
+  color: #334155;
+  font-weight: 500;
+}
+
+.askchat__chip--followup:hover {
+  background: rgba(241, 245, 249, 0.96);
+  border-color: rgba(2, 132, 255, 0.3);
+}
+
+[data-theme="gelap"] .askchat__chip {
+  color: #7DD3FC;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+[data-theme="gelap"] .askchat__chip--followup {
+  color: #E2E8F0;
+  background: rgba(30, 41, 59, 0.82);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+/* Collapsible Citations Disclosure */
+.askchat__cites-details {
+  max-width: 94%;
+}
+
+.askchat__cites-toggle {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__cites-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.askchat__cites-toggle:hover {
+  background: rgba(15, 23, 42, 0.09);
+  color: #0F172A;
+}
+
+.askchat__cites-toggle:active {
+  transform: scale(0.96);
+}
+
+.askchat__cite-chev {
+  transition: transform 180ms ease;
+}
+
+.askchat__cites-details[open] .askchat__cite-chev {
+  transform: rotate(180deg);
+}
+
+.askchat__cites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.askchat__cite {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #475569;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.askchat__cite-num {
+  font-weight: 700;
+  color: #0284FF;
+}
+
+.askchat__cite-inline {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284FF;
+}
+
+[data-theme="gelap"] .askchat__cites-toggle {
+  color: #94A3B8;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+[data-theme="gelap"] .askchat__cites-toggle:hover {
+  color: #F1F5F9;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="gelap"] .askchat__cite {
+  color: #CBD5E1;
+  background: rgba(30, 41, 59, 0.85);
+}
+
+/* Pill Composer */
+.askchat__form {
+  padding: 8px 14px 14px;
+  flex-shrink: 0;
+}
+
+.askchat__form[hidden] {
+  display: none;
+}
+
+.askchat__composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.askchat__composer:focus-within {
+  border-color: rgba(2, 132, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(2, 132, 255, 0.14);
+}
+
+[data-theme="gelap"] .askchat__composer {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+[data-theme="gelap"] .askchat__composer:focus-within {
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+.askchat__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  line-height: 1.4;
+  background: transparent;
+  color: #0F172A;
+}
+
+.askchat__input::placeholder {
+  color: #64748B;
+}
+
+[data-theme="gelap"] .askchat__input {
+  color: #F8FAFC;
+}
+
+[data-theme="gelap"] .askchat__input::placeholder {
+  color: #94A3B8;
+}
+
+.askchat__send {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  background: #0284FF;
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, opacity 140ms ease, transform 100ms ease-out;
+}
+
+.askchat__send:hover:not(:disabled) {
+  background: #0A2E6B;
+}
+
+.askchat__send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.askchat__send[data-mode="stop"] {
+  background: #0F172A;
+}
+
+[data-theme="gelap"] .askchat__send[data-mode="stop"] {
+  background: #E2E8F0;
+  color: #0F172A;
+}
+
+.askchat__send:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+/* Accessibility: Reduced Motion, Reduced Transparency & High Contrast */
+@media (prefers-reduced-motion: reduce) {
+  .askchat__pulse,
+  .askchat__hist-skel {
+    animation: none;
+  }
+  .askchat-fab,
+  .askchat__iconbtn,
+  .askchat__starter,
+  .askchat__chip,
+  .askchat__send,
+  .askchat__hist-card {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .askchat-drawer {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  [data-theme="gelap"] .askchat-drawer {
+    background: #0F172A;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .askchat-drawer {
+    background: #FFFFFF;
+    border: 2px solid #0F172A;
+  }
+  [data-theme="gelap"] .askchat-drawer {
+    background: #0B1120;
+    border: 2px solid #E2E8F0;
+  }
+}

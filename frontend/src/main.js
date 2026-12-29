@@ -40,6 +40,7 @@ import { pasangPengendaliBackend } from './ui/controllers/backendController.js';
 import { pasangPengendaliAuth } from './ui/controllers/authController.js';
 import { pasangPengendaliPencarian } from './ui/controllers/searchController.js';
 import { pasangPengendaliHasil } from './ui/controllers/resultController.js';
+import { pasangPengendaliChat } from './ui/controllers/chatController.js';
 import { pasangPengendaliPeta } from './map/mapControls.js';
 
 function mulai() {
@@ -58,6 +59,7 @@ function mulai() {
   pasangPengendaliHasil();
   pasangPengendaliBackend();
   pasangPengendaliPeta();
+  pasangPengendaliChat();
   pasangEfekMiring();
 }
 
