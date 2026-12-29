@@ -8,7 +8,7 @@
 */
 
 import * as Cesium from 'cesium';
-import { getViewer, getMapViewMode, flyToCoordinates, getMobileCameraViewportOffset } from './cesiumViewer.js';
+import { getViewer, getMapViewMode, flyToCoordinates, getMobileCameraViewportOffset, getDesktopChatViewportOffset } from './cesiumViewer.js';
 import { boundsOf } from '../utils/geo.js';
 import { pitaDariSkor, kunciDariLabel } from '../domain/scoreLabels.js';
 import { pilihRuteByIndex, susunDaftarPilihanRute } from '../ui/controllers/resultController.js';
@@ -261,13 +261,15 @@ export function flyToRouteBounds(geometry) {
   const heightMultiplier = is3D ? 230000 : 210000;
   const baseHeight = Math.max(2800, Math.min(36000, spanDeg * heightMultiplier));
   const pitchDeg = is3D ? -38 : -89.9;
-  const { heightScale } = getMobileCameraViewportOffset(baseHeight, { is3D, pitchDeg });
-  const height = Math.min(48000, baseHeight * heightScale);
+  const { heightScale: mobileScale } = getMobileCameraViewportOffset(baseHeight, { is3D, pitchDeg });
+  const { heightScale: chatScale } = getDesktopChatViewportOffset(baseHeight, { is3D, latDeg: centerLat });
+  const height = Math.min(48000, baseHeight * Math.max(mobileScale, chatScale));
   const { latOffsetDeg: mobileLatOffset } = getMobileCameraViewportOffset(height, { is3D, pitchDeg });
+  const { lonOffsetDeg: chatLonOffset } = getDesktopChatViewportOffset(height, { is3D, latDeg: centerLat });
   const baseLatOffset = is3D ? (height / 111320) * 0.70 : 0;
 
   viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(centerLon, centerLat - baseLatOffset - mobileLatOffset, height),
+    destination: Cesium.Cartesian3.fromDegrees(centerLon + chatLonOffset, centerLat - baseLatOffset - mobileLatOffset, height),
     orientation: {
       heading: 0,
       pitch: Cesium.Math.toRadians(pitchDeg),
