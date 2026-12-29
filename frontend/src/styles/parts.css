@@ -2322,3 +2322,425 @@
 .stepitem__sep {
   opacity: 0.6;
 }
+
+
+/* ==========================================================================
+   Ask JakSafe Floating Chatbot Drawer (Ask Maps Style)
+   ========================================================================== */
+.mapstage__float--br {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.askchat-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(2, 132, 255, 0.28);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #0A2E6B 0%, #0284FF 100%);
+  color: #FFFFFF;
+  font: 600 13px/1 var(--font-sans, 'Manrope', sans-serif);
+  box-shadow: 0 10px 24px rgba(10, 46, 107, 0.28);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.askchat-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(10, 46, 107, 0.36);
+}
+
+.askchat-fab__spark {
+  font-size: 14px;
+  color: #A3E635;
+}
+
+.askchat-drawer {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(400px, calc(100% - 32px));
+  max-height: min(600px, calc(100% - 96px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 50px rgba(10, 46, 107, 0.22);
+  z-index: 42;
+  overflow: hidden;
+  color: #0F172A;
+}
+
+.askchat-drawer[hidden] {
+  display: none;
+}
+
+[data-theme="dark"] .askchat-drawer {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #F8FAFC;
+}
+
+.askchat__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] .askchat__head {
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+.askchat__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.askchat__logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #0A2E6B, #0284FF);
+  color: #A3E635;
+  font-size: 15px;
+}
+
+.askchat__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.askchat__sub {
+  font-size: 11px;
+  color: #64748B;
+}
+
+.askchat__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.askchat__iconbtn {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: transparent;
+  color: inherit;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.askchat__iconbtn:hover {
+  background: rgba(2, 132, 255, 0.1);
+}
+
+.askchat__history {
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(248, 250, 252, 0.9);
+}
+
+[data-theme="dark"] .askchat__history {
+  background: rgba(30, 41, 59, 0.85);
+}
+
+.askchat__hist-empty {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.askchat__hist-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.askchat__hist-load {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.askchat__hist-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.askchat__hist-meta {
+  font-size: 11px;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.askchat__hist-del {
+  border: none;
+  background: transparent;
+  color: #94A3B8;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.askchat__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.askchat__welcome-lead {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+[data-theme="dark"] .askchat__welcome-lead {
+  color: #CBD5E1;
+}
+
+.askchat__starters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.askchat__starter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: #F1F5F9;
+  color: #0F172A;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.askchat__starter:hover {
+  background: #E2E8F0;
+  border-color: rgba(2, 132, 255, 0.35);
+}
+
+[data-theme="dark"] .askchat__starter {
+  background: rgba(30, 41, 59, 0.9);
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.askchat__starter-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(2, 132, 255, 0.14);
+  color: #0A2E6B;
+}
+
+[data-theme="dark"] .askchat__starter-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7DD3FC;
+}
+
+.askchat__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.askchat__msg--user {
+  align-items: flex-end;
+}
+
+.askchat__msg--assistant {
+  align-items: flex-start;
+}
+
+.askchat__bubble {
+  max-width: 90%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.askchat__msg--user .askchat__bubble {
+  background: #0A2E6B;
+  color: #FFFFFF;
+  border-bottom-right-radius: 4px;
+}
+
+.askchat__msg--assistant .askchat__bubble {
+  background: #F1F5F9;
+  color: #0F172A;
+  border-bottom-left-radius: 4px;
+}
+
+[data-theme="dark"] .askchat__msg--assistant .askchat__bubble {
+  background: rgba(30, 41, 59, 0.95);
+  color: #F1F5F9;
+}
+
+.askchat__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #0284FF;
+  font-weight: 600;
+}
+
+.askchat__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0284FF;
+  animation: askchatPulse 1.1s infinite ease-in-out;
+}
+
+@keyframes askchatPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.askchat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.askchat__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(2, 132, 255, 0.3);
+  background: rgba(2, 132, 255, 0.08);
+  color: #0A2E6B;
+}
+
+.askchat__chip--followup {
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #FFFFFF;
+  color: #334155;
+  font-weight: 500;
+}
+
+.askchat__chip:hover {
+  background: rgba(2, 132, 255, 0.18);
+}
+
+[data-theme="dark"] .askchat__chip {
+  color: #7DD3FC;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+[data-theme="dark"] .askchat__chip--followup {
+  color: #E2E8F0;
+  background: rgba(30, 41, 59, 0.85);
+}
+
+.askchat__cites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #64748B;
+}
+
+.askchat__cite {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.askchat__cite-inline {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0284FF;
+}
+
+.askchat__form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.askchat__input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  font-size: 13px;
+  background: #FFFFFF;
+  color: #0F172A;
+}
+
+[data-theme="dark"] .askchat__input {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: #F8FAFC;
+}
+
+.askchat__send {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #0284FF;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.askchat__send:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

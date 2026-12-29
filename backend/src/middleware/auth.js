@@ -59,4 +59,32 @@ export function requireAdmin(req, res, next) {
   return next();
 }
 
+/**
+ * Middleware otentikasi opsional untuk endpoint yang mendukung Guest maupun Member
+ * (seperti Ask JakSafe chat). Jika Bearer token valid, req.user terisi; jika tidak,
+ * permintaan tetap lanjut sebagai Guest (req.user = null).
+ */
+export async function optionalAuth(req, _res, next) {
+  req.user = null;
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+  const token = authHeader.substring(7).trim();
+  if (!token) return next();
+
+  try {
+    const decoded = verifyToken(token);
+    const user = await getCurrentUser(decoded.id);
+    const tokenVer = Number(decoded.tokenVersion) || 0;
+    const userVer = Number(user.tokenVersion) || 0;
+    if (tokenVer === userVer) {
+      req.user = user;
+    }
+  } catch {
+    req.user = null;
+  }
+  return next();
+}
+
 

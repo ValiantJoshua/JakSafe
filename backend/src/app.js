@@ -12,6 +12,7 @@ import authRouter from './routes/auth.js';
 import savedRoutesRouter from './routes/savedRoutes.js';
 import historyRouter from './routes/history.js';
 import alertsRouter from './routes/alerts.js';
+import chatRouter from './routes/chat.js';
 import { createAdminRouter } from './routes/admin.js';
 import { requireAuth, requireAdmin } from './middleware/auth.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
@@ -116,6 +117,7 @@ export function createApp(options = {}) {
   app.use('/api/auth/google', authLimiter);
   app.use('/api/navigate', heavyLimiter);
   app.use('/api/cctv/analyze', heavyLimiter);
+  app.use('/api/chat/stream', heavyLimiter);
   app.use('/api/tomtom/flow', tileLimiter);
 
   app.use('/api/route', routeRouter);
@@ -129,6 +131,7 @@ export function createApp(options = {}) {
   app.use('/api/routes/saved', savedRoutesRouter);
   app.use('/api/routes/history', historyRouter);
   app.use('/api/alerts', alertsRouter);
+  app.use('/api/chat', chatRouter);
   app.use('/api/admin', adminLimiter, createAdminRouter({ getRateLimitStats }));
 
   return app;

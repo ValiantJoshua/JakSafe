@@ -200,8 +200,13 @@ export function templateStage() {
     </div>
   </aside>
 
-  <!-- Bottom-Right: Compact Legend -->
+  <!-- Bottom-Right: Compact Legend + Ask JakSafe FAB -->
   <div class="mapstage__float mapstage__float--br" id="legendWrap">
+    <button type="button" class="askchat-fab press" id="btnAskJakSafeFab" aria-expanded="false" aria-controls="askChatDrawer" title="Ask JakSafe AI Assistant">
+      <span class="askchat-fab__spark" aria-hidden="true">✦</span>
+      <span>Ask JakSafe</span>
+    </button>
+
     <div class="legend">
       <p class="legend__title">Route &amp; Traffic Index</p>
       <div class="legend__item"><span class="legend__swatch" style="background:#22C55E"></span>
@@ -212,6 +217,39 @@ export function templateStage() {
         Avoid / Congested <span class="legend__range">60–100</span></div>
     </div>
   </div>
+
+  <!-- Floating Ask JakSafe AI Drawer -->
+  <aside class="askchat-drawer" id="askChatDrawer" aria-label="Ask JakSafe AI Assistant" hidden>
+    <div class="askchat__head">
+      <div class="askchat__brand">
+        <span class="askchat__logo" aria-hidden="true">✦</span>
+        <div>
+          <h3 class="askchat__title">Ask JakSafe</h3>
+          <span class="askchat__sub" id="askChatModeBadge">Guest · Local</span>
+        </div>
+      </div>
+      <div class="askchat__head-actions">
+        <button type="button" class="askchat__iconbtn" id="btnAskChatHistory" title="Saved chat history">History</button>
+        <button type="button" class="askchat__iconbtn" id="btnAskChatNew" title="Start new chat">New</button>
+        <button type="button" class="askchat__iconbtn" id="btnAskChatClose" aria-label="Close Ask JakSafe">×</button>
+      </div>
+    </div>
+
+    <div class="askchat__history" id="askChatHistory" hidden></div>
+
+    <div class="askchat__body" id="askChatBody"></div>
+
+    <form class="askchat__form" id="askChatForm" autocomplete="off">
+      <input
+        type="text"
+        class="askchat__input"
+        id="askChatInput"
+        placeholder="Ask about floods, routes, CCTV, or PM2.5..."
+        maxlength="1200"
+      />
+      <button type="submit" class="askchat__send press" id="btnAskChatSend">Send</button>
+    </form>
+  </aside>
 
 </main>`;
 }
