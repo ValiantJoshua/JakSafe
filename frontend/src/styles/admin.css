@@ -1217,3 +1217,94 @@ body.admin-body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==========================================================================
+   Admin AI-in-the-Loop Offline Camera Triage Modal
+   ========================================================================== */
+.admin-dialog--wide {
+  width: min(720px, calc(100vw - 32px));
+}
+
+.triage-notice {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748B;
+}
+
+.triage-summary {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(2, 132, 255, 0.08);
+  border: 1px solid rgba(2, 132, 255, 0.22);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.triage-providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.triage-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.triage-list {
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.triage-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.triage-row__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  cursor: pointer;
+}
+
+.triage-row__check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.triage-row__check small {
+  color: #64748B;
+  font-size: 11.5px;
+}
+
+.triage-row__reason {
+  font-style: normal;
+  color: #334155;
+  font-size: 11.5px;
+}
+
+.triage-action-select {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+}

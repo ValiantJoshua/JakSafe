@@ -32,6 +32,8 @@ import {
   ambilCacheStatsAdmin,
   ambilAuditLogAgenAdmin,
   bersihkanCacheAdmin,
+  mintaAiTriageCctvAdmin,
+  eksekusiAiTriageCctvAdmin,
 } from '../api/adminApi.js';
 
 const AUTH_TOKEN_KEY = 'jaksafe_token';
@@ -337,6 +339,9 @@ ${spriteIkon()}
             </p>
           </div>
           <div class="toolbar__actions">
+            <button type="button" class="btn" id="btnAiTriage">
+              <span>✦</span> <span id="btnAiTriageLabel">AI Triage Offline</span>
+            </button>
             <button type="button" class="btn" id="btnRunSweep">
               ${ikon('i-clock', 16)} <span id="btnRunSweepLabel">Sweep Cameras</span>
             </button>
@@ -592,6 +597,35 @@ ${spriteIkon()}
     </section>
   </div>
 </main>
+
+<!-- Modal AI-in-the-Loop Triage Kamera Offline (Human Review & Approval) -->
+<dialog class="admin-dialog admin-dialog--wide" id="aiTriageDialog" closedby="any" aria-labelledby="aiTriageDialogTitle">
+  <form id="aiTriageForm">
+    <div class="admin-dialog__head">
+      <div>
+        <h2 id="aiTriageDialogTitle">✦ AI Triage Proposal (Human-in-the-Loop)</h2>
+        <p class="triage-notice">Read-only AI analysis. No camera is modified until you review and click Approve &amp; Execute.</p>
+      </div>
+      <button type="button" class="btn btn--sm btn--quiet" data-close-dialog="aiTriageDialog" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div class="admin-dialog__body">
+      <div class="form-error" id="aiTriageError" role="alert" hidden></div>
+      <div class="triage-summary" id="aiTriageSummary">Analyzing CCTV fleet health…</div>
+      <div class="triage-providers" id="aiTriageProviders"></div>
+      <div class="triage-list" id="aiTriageList"></div>
+      <div class="field" style="margin-top:12px;">
+        <label for="aiTriageNote">Admin approval note (optional, saved to Audit Log)</label>
+        <input id="aiTriageNote" type="text" maxlength="200" placeholder="e.g. Disabled chronic 404 feeds after morning sweep">
+      </div>
+    </div>
+
+    <div class="admin-dialog__foot">
+      <button type="button" class="btn" data-close-dialog="aiTriageDialog">Reject / Cancel</button>
+      <button type="submit" class="btn btn--primary" id="btnExecuteTriage">Approve &amp; Execute Selected</button>
+    </div>
+  </form>
+</dialog>
 
 <!-- Modal Tambah / Edit Kamera CCTV -->
 <dialog class="admin-dialog" id="cameraDialog" closedby="any" aria-labelledby="cameraDialogTitle">
@@ -1605,6 +1639,118 @@ function pasangPengendali() {
   $('#btnCctvNext')?.addEventListener('click', () => {
     keadaan.cctvFilter.offset += keadaan.cctvFilter.limit;
     muatDaftarCctv();
+  });
+
+  $('#btnAiTriage')?.addEventListener('click', async () => {
+    const dlg = $('#aiTriageDialog');
+    const summaryEl = $('#aiTriageSummary');
+    const provEl = $('#aiTriageProviders');
+    const listEl = $('#aiTriageList');
+    const errEl = $('#aiTriageError');
+    const execBtn = $('#btnExecuteTriage');
+    if (!dlg) return;
+
+    show(errEl, false);
+    if (summaryEl) summaryEl.textContent = 'Running AI-in-the-Loop analysis on offline/unchecked cameras…';
+    if (provEl) provEl.innerHTML = '';
+    if (listEl) listEl.innerHTML = '';
+    if (execBtn) execBtn.disabled = true;
+    dlg.showModal();
+
+    try {
+      const res = await mintaAiTriageCctvAdmin(keadaan.token, { maxProposals: 20 });
+      const modeLabel = res.mode === 'gemini-ai-triage' ? `Gemini (${res.modelUsed || 'AI'})` : 'Deterministic Fallback';
+      if (summaryEl) {
+        summaryEl.innerHTML = `<strong>${escapeHtml(modeLabel)}:</strong> ${escapeHtml(res.executiveSummary || '')}`;
+      }
+      if (provEl && Array.isArray(res.providerBreakdown) && res.providerBreakdown.length > 0) {
+        provEl.innerHTML = res.providerBreakdown
+          .map((p) => `<span class="triage-pill">${escapeHtml(p.provider)}: ${p.count}</span>`)
+          .join('');
+      }
+      const items = Array.isArray(res.proposals) ? res.proposals : [];
+      if (items.length === 0) {
+        if (listEl) listEl.innerHTML = '<p class="empty-box">No problematic cameras found. Fleet looks healthy.</p>';
+        if (execBtn) execBtn.disabled = true;
+      } else {
+        if (listEl) {
+          listEl.innerHTML = items
+            .map(
+              (p) => `
+              <div class="triage-row" data-cam-id="${escapeHtml(p.cameraId)}">
+                <label class="triage-row__check">
+                  <input type="checkbox" class="triage-cb" value="${escapeHtml(p.cameraId)}" checked>
+                  <span>
+                    <strong>${escapeHtml(p.name)}</strong>
+                    <small>${escapeHtml(p.provider)} · ${escapeHtml(p.status)}${p.statusReason ? ` (${escapeHtml(p.statusReason)})` : ''}</small>
+                    <em class="triage-row__reason">${escapeHtml(p.reason)}</em>
+                  </span>
+                </label>
+                <select class="triage-action-select" aria-label="Action for ${escapeHtml(p.name)}">
+                  <option value="disable" ${p.recommendedAction === 'disable' ? 'selected' : ''}>Disable</option>
+                  <option value="probe" ${p.recommendedAction === 'probe' ? 'selected' : ''}>Re-probe</option>
+                </select>
+              </div>`
+            )
+            .join('');
+        }
+        if (execBtn) execBtn.disabled = false;
+      }
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message || 'Failed to generate AI triage proposal.';
+        show(errEl, true);
+      }
+    }
+  });
+
+  $('#aiTriageForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const dlg = $('#aiTriageDialog');
+    const errEl = $('#aiTriageError');
+    const execBtn = $('#btnExecuteTriage');
+    show(errEl, false);
+
+    const rows = Array.from(document.querySelectorAll('#aiTriageList .triage-row'));
+    const approved = [];
+    for (const row of rows) {
+      const cb = row.querySelector('.triage-cb');
+      const sel = row.querySelector('.triage-action-select');
+      if (cb?.checked) {
+        approved.push({ cameraId: cb.value, action: sel?.value || 'probe' });
+      }
+    }
+    if (approved.length === 0) {
+      if (errEl) {
+        errEl.textContent = 'Select at least one camera action to approve, or click Cancel.';
+        show(errEl, true);
+      }
+      return;
+    }
+
+    execBtn.disabled = true;
+    execBtn.textContent = 'Executing…';
+    try {
+      const note = $('#aiTriageNote')?.value?.trim() || '';
+      const res = await eksekusiAiTriageCctvAdmin(keadaan.token, {
+        actions: approved,
+        decisionNote: note,
+      });
+      dlg?.close();
+      tampilkanPesan(
+        `Approved triage executed: ${res.disabledCount} disabled, ${res.probedCount} re-probed (logged to Audit Trail).`,
+        'ok'
+      );
+      await muatDaftarCctv();
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message || 'Failed to execute approved triage actions.';
+        show(errEl, true);
+      }
+    } finally {
+      execBtn.disabled = false;
+      execBtn.textContent = 'Approve & Execute Selected';
+    }
   });
 
   $('#btnRunSweep')?.addEventListener('click', async () => {

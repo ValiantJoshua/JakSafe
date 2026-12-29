@@ -113,3 +113,21 @@ export async function bersihkanCacheAdmin(token, store = 'all') {
     headers: authHeaders(token),
   });
 }
+
+export async function mintaAiTriageCctvAdmin(token, { maxProposals = 20 } = {}) {
+  return await minta('/admin/ai/triage', {
+    metode: 'POST',
+    badan: { maxProposals },
+    headers: authHeaders(token),
+    timeoutMs: 30_000,
+  });
+}
+
+export async function eksekusiAiTriageCctvAdmin(token, { actions = [], decisionNote = '' } = {}) {
+  return await minta('/admin/ai/triage/execute', {
+    metode: 'POST',
+    badan: { actions, decisionNote },
+    headers: authHeaders(token),
+    timeoutMs: 60_000,
+  });
+}
