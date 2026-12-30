@@ -1679,7 +1679,7 @@ function pasangPengendali() {
               (p) => `
               <div class="triage-row" data-cam-id="${escapeHtml(p.cameraId)}">
                 <label class="triage-row__check">
-                  <input type="checkbox" class="triage-cb" value="${escapeHtml(p.cameraId)}" checked>
+                  <input type="checkbox" class="triage-cb" value="${escapeHtml(p.cameraId)}" ${p.recommendedAction === 'disable' ? '' : 'checked'}>
                   <span>
                     <strong>${escapeHtml(p.name)}</strong>
                     <small>${escapeHtml(p.provider)} · ${escapeHtml(p.status)}${p.statusReason ? ` (${escapeHtml(p.statusReason)})` : ''}</small>

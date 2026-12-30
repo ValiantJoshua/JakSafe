@@ -23,6 +23,11 @@ const FALLBACK_MODELS = Array.from(
   new Set([DEFAULT_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'])
 );
 const MAX_CHAT_STEPS = 4;
+const MAX_TOTAL_TOOL_CALLS = 3;
+const MAX_EXPENSIVE_TOOL_CALLS = {
+  plan_route: 1,
+  open_nearest_cctv: 1,
+};
 
 // Compact high-hit Jakarta landmarks & corridors for fast 0ms coordinate resolution
 const QUICK_PLACES = [
@@ -551,6 +556,7 @@ export async function runAskJakSafeChat({
   message,
   history = [],
   user = null,
+  signal = null,
   onEvent = null,
   ragRetriever = retrieveContext,
   apiKey = process.env.GEMINI_API_KEY,
@@ -560,15 +566,36 @@ export async function runAskJakSafeChat({
     throw new Error('Pesan tidak boleh kosong.');
   }
 
+  if (signal?.aborted) {
+    return {
+      reply: '',
+      citations: [],
+      actions: [],
+      followups: [],
+      ragMode: 'aborted',
+      modelUsed: 'aborted',
+    };
+  }
+
   // 1. Hybrid RAG retrieval (protected by Query Gate + relevance threshold)
   onEvent?.('status', { text: 'Checking JakSafe knowledge base...' });
   const ragResult = await ragRetriever(cleanMsg, { topK: 4 });
   const citations = ragResult?.citations || [];
-  if (citations.length > 0) {
+  if (citations.length > 0 && !signal?.aborted) {
     onEvent?.('citations', { citations, mode: ragResult.mode });
   }
 
   const actions = [];
+  if (signal?.aborted) {
+    return {
+      reply: '',
+      citations,
+      actions,
+      followups: [],
+      ragMode: ragResult?.mode || 'aborted',
+      modelUsed: 'aborted',
+    };
+  }
   const ragPromptBlock = formatRagContextForPrompt(ragResult);
   const hasKey = Boolean(apiKey && String(apiKey).trim());
 
@@ -631,8 +658,14 @@ export async function runAskJakSafeChat({
 
   try {
     onEvent?.('status', { text: 'Thinking...' });
+    let totalToolCalls = 0;
+    const toolCounts = {};
+
     for (let step = 0; step < MAX_CHAT_STEPS; step++) {
+      if (signal?.aborted) break;
       const response = await callModelWithFallback(contents);
+      if (signal?.aborted) break;
+
       const calls = typeof response.functionCalls === 'function' ? response.functionCalls() : [];
 
       if (!calls || calls.length === 0) {
@@ -644,9 +677,28 @@ export async function runAskJakSafeChat({
       const modelParts = response.candidates?.[0]?.content?.parts || [];
       contents.push({ role: 'model', parts: modelParts });
 
-      // Execute requested tools sequentially/parallel and feed sanitized responses back
+      // Execute requested tools within deterministic per-request budget
       const toolResponseParts = [];
       for (const call of calls) {
+        if (signal?.aborted) break;
+        const capForTool = MAX_EXPENSIVE_TOOL_CALLS[call.name];
+        const usedForTool = toolCounts[call.name] || 0;
+
+        if (
+          totalToolCalls >= MAX_TOTAL_TOOL_CALLS
+          || (capForTool !== undefined && usedForTool >= capForTool)
+        ) {
+          toolResponseParts.push({
+            functionResponse: {
+              name: call.name,
+              response: { ok: false, error: 'Per-request tool execution limit reached.' },
+            },
+          });
+          continue;
+        }
+
+        totalToolCalls++;
+        toolCounts[call.name] = usedForTool + 1;
         const toolResult = await executeChatTool(call, { user, onEvent, actions });
         toolResponseParts.push({
           functionResponse: {
@@ -655,14 +707,36 @@ export async function runAskJakSafeChat({
           },
         });
       }
+      if (signal?.aborted) break;
       contents.push({ role: 'user', parts: toolResponseParts });
       onEvent?.('status', { text: 'Synthesizing answer...' });
+    }
+
+    if (signal?.aborted) {
+      return {
+        reply: '',
+        citations,
+        actions,
+        followups: [],
+        ragMode: ragResult?.mode || 'aborted',
+        modelUsed: 'aborted',
+      };
     }
 
     if (!finalReply) {
       finalReply = buildZeroKeyReply({ message: cleanMsg, ragResult });
     }
   } catch {
+    if (signal?.aborted) {
+      return {
+        reply: '',
+        citations,
+        actions,
+        followups: [],
+        ragMode: ragResult?.mode || 'aborted',
+        modelUsed: 'aborted',
+      };
+    }
     finalReply = buildZeroKeyReply({ message: cleanMsg, ragResult });
     modelUsed = 'fallback-after-error';
   }

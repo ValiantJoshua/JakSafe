@@ -14,6 +14,7 @@ import {
   listUserChatSessions,
   getUserChatSession,
   deleteUserChatSession,
+  isValidSessionId,
 } from '../db/chatSessionStore.js';
 
 const router = Router();
@@ -55,26 +56,49 @@ router.post('/stream', optionalAuth, async (req, res) => {
   res.flushHeaders?.();
 
   let clientClosed = false;
+  const abortController = new AbortController();
   res.on('close', () => {
-    if (!res.writableEnded) clientClosed = true;
+    if (!res.writableEnded) {
+      clientClosed = true;
+      abortController.abort();
+    }
   });
 
   try {
+    let effectiveHistory = Array.isArray(history) ? history : [];
+    let resolvedSessionId = null;
+
+    if (req.user?.id && isValidSessionId(sessionId)) {
+      const existing = await getUserChatSession(req.user.id, sessionId.trim());
+      if (existing) {
+        resolvedSessionId = existing.sessionId;
+        effectiveHistory = (existing.messages || []).slice(-8).map((m) => ({
+          role: m.role,
+          content: m.content,
+        }));
+      }
+    }
+
     const result = await runAskJakSafeChat({
       message: clean,
-      history: Array.isArray(history) ? history : [],
+      history: effectiveHistory,
       user: req.user || null,
+      signal: abortController.signal,
       onEvent: (event, payload) => {
         if (!clientClosed) writeSse(res, event, payload);
       },
     });
+
+    if (clientClosed || abortController.signal.aborted) {
+      return;
+    }
 
     let persistedSession = null;
     if (req.user?.id) {
       try {
         persistedSession = await appendChatTurn({
           userId: req.user.id,
-          sessionId,
+          sessionId: resolvedSessionId,
           userMessage: clean,
           assistantMessage: {
             content: result.reply,
@@ -90,7 +114,7 @@ router.post('/stream', optionalAuth, async (req, res) => {
 
     if (!clientClosed) {
       writeSse(res, 'done', {
-        sessionId: persistedSession?.sessionId || sessionId || null,
+        sessionId: persistedSession?.sessionId || resolvedSessionId || null,
         sessionTitle: persistedSession?.title || null,
         ragMode: result.ragMode,
         modelUsed: result.modelUsed,
@@ -100,8 +124,9 @@ router.post('/stream', optionalAuth, async (req, res) => {
       res.end();
     }
   } catch (err) {
+    console.error('[chat] Stream error:', err);
     if (!clientClosed) {
-      writeSse(res, 'error', { error: err?.message || 'Gagal memproses pesan Ask JakSafe.' });
+      writeSse(res, 'error', { error: 'Gagal memproses pesan Ask JakSafe.' });
       res.end();
     }
   }
@@ -112,7 +137,8 @@ router.get('/sessions', requireAuth, async (req, res) => {
     const sessions = await listUserChatSessions(req.user.id);
     return res.json({ ok: true, sessions });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+    console.error('[chat] List sessions error:', err);
+    return res.status(500).json({ ok: false, error: 'Gagal memuat daftar riwayat percakapan.' });
   }
 });
 
@@ -124,7 +150,8 @@ router.get('/sessions/:id', requireAuth, async (req, res) => {
     }
     return res.json({ ok: true, session });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+    console.error('[chat] Get session error:', err);
+    return res.status(500).json({ ok: false, error: 'Gagal memuat detail percakapan.' });
   }
 });
 
@@ -136,7 +163,8 @@ router.delete('/sessions/:id', requireAuth, async (req, res) => {
     }
     return res.json({ ok: true, deleted: true });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message });
+    console.error('[chat] Delete session error:', err);
+    return res.status(500).json({ ok: false, error: 'Gagal menghapus riwayat percakapan.' });
   }
 });
 

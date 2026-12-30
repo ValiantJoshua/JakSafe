@@ -13,6 +13,10 @@ const DEFAULT_CHAT_PATH = path.resolve(__dirname, '../data/jaksafe_chat_sessions
 const MAX_MESSAGES_PER_SESSION = 40;
 const MAX_SESSIONS_PER_USER = 30;
 
+export function isValidSessionId(sid) {
+  return typeof sid === 'string' && /^chat_[a-f0-9]{16}$/.test(sid.trim());
+}
+
 export function getChatStoragePath() {
   return process.env.JAKSAFE_CHAT_STORAGE_PATH
     ? path.resolve(process.env.JAKSAFE_CHAT_STORAGE_PATH)
@@ -33,13 +37,15 @@ const ChatMessageSubSchema = new mongoose.Schema(
 
 const ChatSessionSchema = new mongoose.Schema(
   {
-    sessionId: { type: String, required: true, unique: true, index: true },
+    sessionId: { type: String, required: true, index: true },
     userId: { type: String, required: true, index: true },
     title: { type: String, default: 'Ask JakSafe Chat' },
     messages: { type: [ChatMessageSubSchema], default: [] },
   },
   { timestamps: true }
 );
+
+ChatSessionSchema.index({ userId: 1, sessionId: 1 }, { unique: true });
 
 export const ChatSession =
   mongoose.models.ChatSession || mongoose.model('ChatSession', ChatSessionSchema);
@@ -83,30 +89,39 @@ function sanitizeMessage(msg) {
 export async function appendChatTurn({ userId, sessionId = null, userMessage, assistantMessage }) {
   if (!userId) return null;
   const uid = String(userId);
-  const sid = sessionId && String(sessionId).trim()
-    ? String(sessionId).trim()
-    : `chat_${crypto.randomBytes(8).toString('hex')}`;
+  const requestedSid = isValidSessionId(sessionId) ? sessionId.trim() : null;
+  const mintFreshId = () => `chat_${crypto.randomBytes(8).toString('hex')}`;
 
   const uMsg = sanitizeMessage({ role: 'user', content: userMessage });
   const aMsg = sanitizeMessage({ role: 'assistant', ...assistantMessage });
   const nowIso = new Date().toISOString();
 
   if (isMongoConnected()) {
-    let doc = await ChatSession.findOne({ sessionId: sid, userId: uid });
+    let doc = requestedSid ? await ChatSession.findOne({ sessionId: requestedSid, userId: uid }) : null;
     if (!doc) {
       doc = new ChatSession({
-        sessionId: sid,
+        sessionId: mintFreshId(),
         userId: uid,
         title: makeTitle(userMessage),
         messages: [uMsg, aMsg],
       });
+      await doc.save();
+
+      const overflow = await ChatSession.find({ userId: uid })
+        .sort({ updatedAt: -1 })
+        .skip(MAX_SESSIONS_PER_USER)
+        .select('_id')
+        .lean();
+      if (overflow.length > 0) {
+        await ChatSession.deleteMany({ _id: { $in: overflow.map((d) => d._id) } });
+      }
     } else {
       doc.messages.push(uMsg, aMsg);
       if (doc.messages.length > MAX_MESSAGES_PER_SESSION) {
         doc.messages = doc.messages.slice(-MAX_MESSAGES_PER_SESSION);
       }
+      await doc.save();
     }
-    await doc.save();
     return {
       sessionId: doc.sessionId,
       title: doc.title,
@@ -116,10 +131,12 @@ export async function appendChatTurn({ userId, sessionId = null, userMessage, as
   }
 
   const store = readLocalStore();
-  let existing = store.sessions.find((s) => s.sessionId === sid && s.userId === uid);
+  let existing = requestedSid
+    ? store.sessions.find((s) => s.sessionId === requestedSid && s.userId === uid)
+    : null;
   if (!existing) {
     existing = {
-      sessionId: sid,
+      sessionId: mintFreshId(),
       userId: uid,
       title: makeTitle(userMessage),
       messages: [uMsg, aMsg],

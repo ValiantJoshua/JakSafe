@@ -35,6 +35,14 @@ const HARD_DISABLE_PATTERNS = [
   /enotfound/i,
 ];
 
+function sanitizeReasonForPrompt(reason) {
+  return String(reason || '')
+    .replace(/[\r\n\t\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80) || null;
+}
+
 function classifyCameraDeterministic(cam) {
   const reasonText = String(cam.statusReason || '').trim();
   const isHardError = HARD_DISABLE_PATTERNS.some((re) => re.test(reasonText));
@@ -134,7 +142,7 @@ export async function generateOfflineCameraTriageProposal({
         name: p.name,
         provider: p.provider,
         status: p.status,
-        statusReason: p.statusReason,
+        statusReason: sanitizeReasonForPrompt(p.statusReason),
         baselineAction: p.recommendedAction,
       })),
     };
@@ -256,7 +264,7 @@ export async function executeApprovedTriageActions({
 
     try {
       if (action === 'disable') {
-        await setCameraEnabled(cameraId, false);
+        await setCameraEnabled(cameraId, false, { updatedBy: adminEmail });
         disabledCount++;
         results.push({ cameraId, name: cam.name, action: 'disable', ok: true, status: 'disabled' });
       } else {
