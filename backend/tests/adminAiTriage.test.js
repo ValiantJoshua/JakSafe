@@ -10,7 +10,7 @@ import { getCameraById, loadCatalog } from '../src/services/cctvCatalog.js';
 import { recordCameraHealth } from '../src/services/cctvHealthService.js';
 import { register } from '../src/services/authService.js';
 import { updateUserRole } from '../src/db/storageService.js';
-import { resetCatalogOverridesCache } from '../src/db/cctvCatalogStore.js';
+import { resetCatalogOverridesCache, getCatalogOverridesMapSync } from '../src/db/cctvCatalogStore.js';
 
 test('Admin AI-in-the-Loop Triage: RBAC, read-only proposal invariant, and human-approved execution', async (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jaksafe-triage-'));
@@ -131,7 +131,9 @@ test('Admin AI-in-the-Loop Triage: RBAC, read-only proposal invariant, and human
   assert.equal(execJson.disabledCount, 1);
   assert.equal(execJson.probedCount, 0);
 
-  // Verify ONLY approved camera was disabled
+  // Verify ONLY approved camera was disabled and updatedBy audit attribution is recorded
   assert.equal(getCameraById(camHard.id, { includeDisabled: true }).enabled, false);
   assert.equal(getCameraById(camTransient.id, { includeDisabled: true }).enabled, true);
+  const overrideEntry = getCatalogOverridesMapSync().get(camHard.id);
+  assert.equal(overrideEntry?.updatedBy, 'opsadmin@example.com');
 });

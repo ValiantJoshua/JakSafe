@@ -39,6 +39,7 @@ export function createApp(options = {}) {
   const authWindowMs = Number(rlOpts.authWindowMs || process.env.RATE_LIMIT_AUTH_WINDOW_MS || 15 * 60_000);
   const authMax = Number(rlOpts.authMax || process.env.RATE_LIMIT_AUTH_MAX || 25);
   const heavyMax = Number(rlOpts.heavyMax || process.env.RATE_LIMIT_HEAVY_MAX || 35);
+  const guestChatMax = Number(rlOpts.guestChatMax || process.env.RATE_LIMIT_GUEST_CHAT_MAX || 12);
   const tileMax = Number(rlOpts.tileMax || process.env.RATE_LIMIT_TILE_MAX || 600);
   const adminMax = Number(rlOpts.adminMax || process.env.RATE_LIMIT_ADMIN_MAX || 120);
 
@@ -69,6 +70,14 @@ export function createApp(options = {}) {
     message: 'Batas permintaan analisis rute & AI tercapai sementara. Coba lagi sebentar lagi.',
   });
 
+  const guestChatLimiter = createRateLimiter({
+    name: 'chat_guest',
+    windowMs: apiWindowMs,
+    max: guestChatMax,
+    skip: (req) => Boolean(req.headers.authorization?.startsWith('Bearer ')),
+    message: 'Batas permintaan Ask JakSafe untuk Guest tercapai sementara. Masuk sebagai Member atau coba lagi sebentar lagi.',
+  });
+
   const tileLimiter = createRateLimiter({
     name: 'traffic_tiles',
     windowMs: apiWindowMs,
@@ -81,7 +90,7 @@ export function createApp(options = {}) {
     max: adminMax,
   });
 
-  const allLimiters = [apiLimiter, authLimiter, heavyLimiter, tileLimiter, adminLimiter];
+  const allLimiters = [apiLimiter, authLimiter, heavyLimiter, guestChatLimiter, tileLimiter, adminLimiter];
   const getRateLimitStats = () => allLimiters.map((lim) => lim.getStats());
 
   const configuredOrigins = String(process.env.CORS_ORIGINS || '')
@@ -117,7 +126,7 @@ export function createApp(options = {}) {
   app.use('/api/auth/google', authLimiter);
   app.use('/api/navigate', heavyLimiter);
   app.use('/api/cctv/analyze', heavyLimiter);
-  app.use('/api/chat/stream', heavyLimiter);
+  app.use('/api/chat/stream', guestChatLimiter, heavyLimiter);
   app.use('/api/tomtom/flow', tileLimiter);
 
   app.use('/api/route', routeRouter);

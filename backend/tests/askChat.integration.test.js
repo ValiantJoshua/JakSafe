@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { createApp } from '../src/app.js';
-import { resolvePlaceText } from '../src/agent/chatAgent.js';
+import { resolvePlaceText, runAskJakSafeChat } from '../src/agent/chatAgent.js';
 
 function parseSseText(raw) {
   const events = [];
@@ -163,6 +163,49 @@ test('Ask JakSafe Chat: SSE streaming, RAG citations, Zero-Key fallback, and Mem
     headers: { Authorization: `Bearer ${regB.token}` },
   });
   assert.equal(delB.status, 404);
+
+  // User B supplying User A's sessionId or a malformed sessionId MUST NOT collide;
+  // server mints fresh server-generated chat_<16hex> IDs and keeps User A's session intact.
+  const spoofAttempt = await fetch(`${baseUrl}/api/chat/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${regB.token}`,
+    },
+    body: JSON.stringify({ sessionId: sid, message: 'Halo?' }),
+  });
+  const spoofEvents = parseSseText(await spoofAttempt.text());
+  const spoofDone = spoofEvents.find((e) => e.event === 'done');
+  assert.ok(spoofDone?.data?.sessionId);
+  assert.notEqual(spoofDone.data.sessionId, sid);
+  assert.match(spoofDone.data.sessionId, /^chat_[a-f0-9]{16}$/);
+
+  const malformedAttempt = await fetch(`${baseUrl}/api/chat/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${regB.token}`,
+    },
+    body: JSON.stringify({ sessionId: '../../custom-id', message: 'Halo?' }),
+  });
+  const malformedEvents = parseSseText(await malformedAttempt.text());
+  const malformedDone = malformedEvents.find((e) => e.event === 'done');
+  assert.match(malformedDone?.data?.sessionId || '', /^chat_[a-f0-9]{16}$/);
+
+  const getAAfter = await (await fetch(`${baseUrl}/api/chat/sessions/${sid}`, {
+    headers: { Authorization: `Bearer ${regA.token}` },
+  })).json();
+  assert.equal(getAAfter.session.messages.length, 2);
+
+  // Aborted signal short-circuits runAskJakSafeChat cleanly without throwing
+  const abortedCtrl = new AbortController();
+  abortedCtrl.abort();
+  const abortedRes = await runAskJakSafeChat({
+    message: 'Bagaimana kondisi Semanggi?',
+    signal: abortedCtrl.signal,
+  });
+  assert.equal(abortedRes.modelUsed, 'aborted');
+  assert.equal(abortedRes.actions.length, 0);
 
   // User A can delete their own session
   const delA = await fetch(`${baseUrl}/api/chat/sessions/${sid}`, {
